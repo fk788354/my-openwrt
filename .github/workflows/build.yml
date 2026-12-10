@@ -39,10 +39,11 @@ jobs:
           echo "Downloading: ${BASE_URL}/${FILE}"
           wget "${BASE_URL}/${FILE}"
           tar -xaf "${FILE}"
+          rm -f "${FILE}"
 
       - name: Prepare Permanent Custom Files & Map Geo-Filter
         run: |
-          cd openwrt-imagebuilder-*
+          cd openwrt-imagebuilder-*/
           mkdir -p files/etc/uci-defaults
           mkdir -p files/etc/init.d
           mkdir -p files/usr/bin
@@ -73,7 +74,7 @@ jobs:
 
       - name: Build Permanent Firmware
         run: |
-          cd openwrt-imagebuilder-*
+          cd openwrt-imagebuilder-*/
           make image PROFILE="${{ github.event.inputs.router_profile }}" PACKAGES="luci luci-app-sqm sqm-scripts curl jq ipset kmod-ipt-ipset nftables-json ca-bundle" FILES="files/"
 
       - name: Upload Firmware File

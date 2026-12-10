@@ -1,3 +1,4 @@
+ 
 name: Build Custom OpenWrt Firmware
 on:
   workflow_dispatch:
@@ -24,14 +25,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc rsync wget unzip python3 zstd
 
-      - name: Download OpenWrt Image Builder
+      - name: Download Latest OpenWrt Image Builder
         run: |
-          VER="24.10.0"
           TARGET="${{ github.event.inputs.target }}"
           SUBTARGET="${{ github.event.inputs.subtarget }}"
           HOST="downloads.openwrt.org"
-          wget "https://${HOST}/releases/${VER}/targets/${TARGET}/${SUBTARGET}/openwrt-imagebuilder-${VER}-${TARGET}-${SUBTARGET}.Linux-x86_64.tar.zst"
-          tar --use-compress-program=unzstd -xf openwrt-imagebuilder-*.tar.zst
+          BASE_URL="https://${HOST}/releases/25.12.6/targets/${TARGET}/${SUBTARGET}"
+          FILE=$(wget -qO- "${BASE_URL}/" | grep -oE 'openwrt-imagebuilder-[^"]+\.tar\.(zst|xz)' | head -n 1)
+          if [ -z "$FILE" ]; then
+            BASE_URL="https://${HOST}/snapshots/targets/${TARGET}/${SUBTARGET}"
+            FILE=$(wget -qO- "${BASE_URL}/" | grep -oE 'openwrt-imagebuilder-[^"]+\.tar\.(zst|xz)' | head -n 1)
+          fi
+          echo "Downloading: ${BASE_URL}/${FILE}"
+          wget "${BASE_URL}/${FILE}"
+          tar -xaf "${FILE}"
 
       - name: Prepare Permanent Custom Files & Map Geo-Filter
         run: |
@@ -42,10 +49,10 @@ jobs:
           mkdir -p files/www
 
           cat << 'EOF' > files/etc/uci-defaults/99-custom-branding
-          uci set system.@system[0].hostname='AAPKA-TIKTOK-NAAM'
+          uci set system.@system[0].hostname='MR.BHAI'
           uci commit system
-          sed -i "s/DISTRIB_DESCRIPTION=.*/DISTRIB_DESCRIPTION='AAPKA-TIKTOK-NAAM Custom SQM'/" /etc/openwrt_release
-          sed -i "s/PRETTY_NAME=.*/PRETTY_NAME='AAPKA-TIKTOK-NAAM Custom SQM'/" /usr/lib/os-release
+          sed -i "s/DISTRIB_DESCRIPTION=.*/DISTRIB_DESCRIPTION='MR.BHAI Custom SQM'/" /etc/openwrt_release
+          sed -i "s/PRETTY_NAME=.*/PRETTY_NAME='MR.BHAI Custom SQM'/" /usr/lib/os-release
           uci set sqm.eth1=queue
           uci set sqm.eth1.interface='wan'
           uci set sqm.eth1.qdisc='cake'
@@ -57,7 +64,7 @@ jobs:
           chmod +x files/etc/uci-defaults/99-custom-branding
 
           GHOST="github.com"
-          git clone --depth 1 "https://${GHOST}/hudra0/geomate.git" /tmp/geomate
+          git clone --depth 1 "https://${GHOST}/hudra0/geomate.git" /tmp/geomate || true
           cp -r /tmp/geomate/etc/* files/etc/ 2>/dev/null || true
           cp -r /tmp/geomate/usr/* files/usr/ 2>/dev/null || true
           cp -r /tmp/geomate/www/* files/www/ 2>/dev/null || true
